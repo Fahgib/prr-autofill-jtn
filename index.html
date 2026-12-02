@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto-Fill Monitoring PRR &amp; Penghapusan Jatinegara</title>
+  <title>PRR Auto-Fill Excel - UP3 Jatinegara</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS (xlsx) untuk baca & tulis file Excel asli -->
@@ -29,7 +29,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Toast Notification untuk Auto-Copy -->
+  <!-- Toast Notification -->
   <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-xs font-medium items-center gap-2.5 transition-all">
     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
     <span id="toastMessage">IDPEL berikutnya otomatis disalin!</span>
@@ -40,29 +40,40 @@
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
-          <i data-lucide="zap" class="w-5 h-5"></i>
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight">PRR Auto-Fill Turbo</h1>
+            <h1 class="font-bold text-base sm:text-lg tracking-tight">PRR Auto-Fill Excel</h1>
             <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
               UP3 Jatinegara
             </span>
-            <span id="sheetSyncStatusBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 items-center gap-1">
+            <span id="liveFileStatusBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              Live Spreadsheet Aktif
+              Auto-Save File Excel Aktif
             </span>
           </div>
-          <p class="text-xs text-slate-400">Pilih Mode Input: Tahap Awal PRR (No. 1–8) atau Verifikasi &amp; Eksekusi Penghapusan (No. 12 &amp; 13 &rarr; Kolom S &amp; T)</p>
+          <p class="text-xs text-slate-400">Otomatisasi Pengisian File Excel (.xlsx) dari Screenshot atau Teks Monitoring Status PRR</p>
         </div>
       </div>
 
       <!-- Action Buttons -->
       <div class="flex flex-wrap items-center gap-2">
-        <button onclick="openSheetModal()" class="inline-flex items-center gap-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-3 py-2 rounded-lg text-xs font-semibold transition">
-          <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
-          <span id="sheetBtnText">Hubungkan Google Spreadsheet</span>
+        <button
+          id="connectDirectExcelBtn"
+          onclick="connectDirectExcelFile()"
+          title="Pilih file .xlsx di komputer agar setiap perubahan otomatis tersimpan langsung ke file tersebut"
+          class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 text-white px-3.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm"
+        >
+          <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+          <span id="connectDirectBtnText">Hubungkan &amp; Auto-Save Excel (.xlsx)</span>
         </button>
+
+        <label class="cursor-pointer inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 px-3 py-2 rounded-lg text-xs font-medium transition shadow-sm">
+          <i data-lucide="folder-open" class="w-4 h-4 text-amber-400"></i>
+          <span>Buka Excel Biasa</span>
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
 
         <button onclick="fixAllExistingRowsRoman()" title="Perbaiki penulisan nomor dokumen" class="inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 px-3 py-2 rounded-lg text-xs font-medium transition">
           <i data-lucide="wand-2" class="w-4 h-4"></i>
@@ -71,14 +82,8 @@
 
         <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-xs font-medium transition">
           <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
-          <span>Pengaturan AI</span>
+          <span>Pengaturan</span>
         </button>
-
-        <label class="cursor-pointer inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 px-3 py-2 rounded-lg text-xs font-medium transition shadow-sm">
-          <i data-lucide="folder-open" class="w-4 h-4 text-amber-400"></i>
-          <span>Buka Excel (.xlsx)</span>
-          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-        </label>
 
         <button id="downloadExcelBtn" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm">
           <i data-lucide="download" class="w-4 h-4"></i>
@@ -94,7 +99,7 @@
     <!-- Left Column: Mode Selector, Queue, Photo/Text Paste, History -->
     <div class="lg:col-span-4 space-y-4 flex flex-col">
 
-      <!-- FEATURE BARU: SELEKSI MODE INPUT (NO. 12 & 13 VS TAHAP AWAL PRR) -->
+      <!-- SELEKSI MODE INPUT (NO. 12 & 13 VS TAHAP AWAL PRR) -->
       <div class="bg-white rounded-xl border-2 border-indigo-200 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5">
@@ -106,7 +111,6 @@
           </span>
         </div>
 
-        <!-- Pilihan Mode Utama -->
         <div class="grid grid-cols-2 gap-2">
           <button
             id="btnModeInitial"
@@ -224,6 +228,26 @@
             <span class="font-mono text-[10px] bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-600">Shortcut: [S] = Skip</span>
           </div>
         </div>
+
+        <!-- Keterangan Warna Indikator -->
+        <div class="grid grid-cols-4 gap-1.5 pt-1 text-[10px] font-medium">
+          <div class="flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="truncate">Ada Data</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-1 rounded bg-amber-100 border border-amber-300 text-amber-900">
+            <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+            <span class="truncate">Di-Skip</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-800">
+            <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+            <span class="truncate">Dok Kosong</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-1 rounded bg-white border border-slate-200 text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+            <span class="truncate">Belum Diisi</span>
+          </div>
+        </div>
       </div>
 
       <!-- Dropzone / Paste Area -->
@@ -263,36 +287,12 @@
         </div>
       </div>
 
-      <!-- Google Spreadsheet Quick Actions Bar -->
-      <div id="liveSheetQuickCard" class="hidden bg-emerald-950 text-emerald-100 rounded-xl p-4 text-xs space-y-2.5 border border-emerald-800">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold text-white flex items-center gap-1.5">
-            <i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>
-            Sinkronisasi Google Spreadsheet
-          </span>
-          <a id="openGoogleSheetLink" href="#" target="_blank" class="hidden text-[11px] text-emerald-300 hover:underline flex items-center gap-1">
-            <span>Buka Sheet</span>
-            <i data-lucide="external-link" class="w-3 h-3"></i>
-          </a>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="pullFromGoogleSheet()" class="bg-emerald-800/80 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg font-medium flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Muat dari Sheet</span>
-          </button>
-          <button onclick="pushAllFilledToGoogleSheet()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition">
-            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
-            <span>Kirim Semua Terisi</span>
-          </button>
-        </div>
-      </div>
-
       <!-- Recent Processing Log -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex-1 flex flex-col min-h-[220px]">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-semibold text-sm text-slate-800 flex items-center gap-2">
             <i data-lucide="activity" class="w-4 h-4 text-teal-600"></i>
-            <span>Riwayat Ekstraksi &amp; Sync</span>
+            <span>Riwayat Ekstraksi &amp; Simpan Excel</span>
           </h3>
           <button id="clearLogsBtn" class="text-[11px] text-slate-400 hover:text-slate-600">Bersihkan</button>
         </div>
@@ -374,64 +374,13 @@
 
   </main>
 
-  <!-- Modal Hubungkan Google Spreadsheet (Live Sync) -->
-  <div id="sheetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
-          <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i>
-          Hubungkan ke Google Spreadsheet Online
-        </h3>
-        <button onclick="closeSheetModal()" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3 text-xs text-slate-600">
-        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
-          <div class="font-semibold">Cara Kerja Live Sync:</div>
-          <p>Setiap kali Anda Paste teks/foto (<kbd class="px-1 py-0.5 bg-white border rounded">Ctrl+V</kbd>), klik <b>Tidak Ada Data (Skip)</b>, atau mengubah isi tabel, aplikasi otomatis mengirim perubahan ke Google Spreadsheet Anda detik itu juga.</p>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">1. URL Web App Google Apps Script (Wajib):</label>
-          <input
-            id="gasWebAppUrlInput"
-            type="url"
-            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">2. Link Google Spreadsheet (Opsional):</label>
-          <input
-            id="googleSheetViewUrlInput"
-            type="url"
-            placeholder="https://docs.google.com/spreadsheets/d/..."
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
-        <button onclick="disconnectGoogleSheet()" class="mr-auto text-xs text-rose-600 hover:underline">Putuskan Koneksi</button>
-        <button onclick="closeSheetModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Tutup</button>
-        <button onclick="saveSheetSettings(true)" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5">
-          <i data-lucide="check" class="w-4 h-4"></i>
-          <span>Simpan &amp; Muat Data Spreadsheet</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
           <i data-lucide="sliders" class="w-5 h-5 text-teal-600"></i>
-          Pengaturan Mesin Ekstraksi
+          Pengaturan Mesin Ekstraksi &amp; Data Lokal
         </h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -447,11 +396,14 @@
             placeholder="AIzaSy..."
             class="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
+          <p class="text-[11px] text-slate-400 mt-1">
+            Kosongkan jika sudah diatur di Vercel atau jika menggunakan Paste Teks / OCR Lokal gratis.
+          </p>
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-        <button onclick="resetStoredData()" class="mr-auto text-xs text-rose-600 hover:underline">Reset Data Lokal</button>
+        <button onclick="resetStoredData()" class="mr-auto text-xs text-rose-600 hover:underline">Reset Data Browser</button>
         <button onclick="closeSettingsModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">Batal</button>
         <button onclick="saveSettings()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white">Simpan</button>
       </div>
@@ -460,23 +412,21 @@
 
   <script>
     // =========================================================================
-    // 1. STATE & KONFIGURASI PENYIMPANAN
+    // 1. STATE & KONFIGURASI PENYIMPANAN EXCEL LOKAL
     // =========================================================================
     const INITIAL_MODE_COLS = ['NO dupr', 'NO BAPR', 'NO DPR', 'NO DUPPR', 'NO SUPPR'];
     const FINAL_MODE_COLS = ['ket', 'Col_T']; // S = ket (No. 12 Verifikasi), T = Col_T (No. 13 Eksekusi)
 
-    const STORAGE_KEY_DATA = 'prr_jtn_excel_rows_v2';
-    const STORAGE_KEY_COLS = 'prr_jtn_excel_cols_v2';
-    const STORAGE_KEY_FILENAME = 'prr_jtn_excel_filename_v2';
-    const STORAGE_KEY_HEADERLESS = 'prr_jtn_excel_headerless_v2';
-    const STORAGE_KEY_ROW1 = 'prr_jtn_excel_row1_v2';
-    const STORAGE_KEY_MODE = 'prr_jtn_active_mode_v2';
-    const STORAGE_KEY_CHK12 = 'prr_jtn_chk12_v2';
-    const STORAGE_KEY_CHK13 = 'prr_jtn_chk13_v2';
+    const STORAGE_KEY_DATA = 'prr_jtn_excel_rows_v3';
+    const STORAGE_KEY_COLS = 'prr_jtn_excel_cols_v3';
+    const STORAGE_KEY_FILENAME = 'prr_jtn_excel_filename_v3';
+    const STORAGE_KEY_HEADERLESS = 'prr_jtn_excel_headerless_v3';
+    const STORAGE_KEY_ROW1 = 'prr_jtn_excel_row1_v3';
+    const STORAGE_KEY_MODE = 'prr_jtn_active_mode_v3';
+    const STORAGE_KEY_CHK12 = 'prr_jtn_chk12_v3';
+    const STORAGE_KEY_CHK13 = 'prr_jtn_chk13_v3';
     const STORAGE_KEY_APIKEY = 'prr_jtn_custom_gemini_key';
-    const STORAGE_KEY_GAS_URL = 'prr_jtn_gas_webapp_url';
-    const STORAGE_KEY_SHEET_LINK = 'prr_jtn_sheet_view_url';
-    const STORAGE_KEY_SKIPPED_IDPELS = 'prr_jtn_skipped_idpels_v2';
+    const STORAGE_KEY_SKIPPED_IDPELS = 'prr_jtn_skipped_idpels_v3';
 
     const MONTH_TO_ROMAN = {
       1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI',
@@ -485,7 +435,6 @@
 
     const VALID_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
-    // Pemetaan otomatis untuk file tanpa header penuh seperti "Pantauan mutasi O JTN.xlsx"
     const HEADERLESS_DEFAULT_KEYS = [
       'Col_A', 'IDPEL', 'UNITUPI', 'UNITAP', 'UNITUP', 'NAMA', 'ALAMAT',
       'TARIF', 'DAYA', 'THBLMUT', 'JENIS_MK', 'TGL_MUTASI', 'LEMBAR', 'RP_DPP_PRR',
@@ -502,12 +451,13 @@
     let excelColumns = [];
     let isHeaderlessSheet = true;
     let originalFirstRow = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'ket', ''];
-    let activeMode = 'final'; // 'final' (No. 12 & 13 -> Kolom S & T) atau 'initial' (No. 1, 3, 5, 6, 8)
+    let activeMode = 'final';
     let enableCol12 = true;
     let enableCol13 = true;
 
+    let directExcelFileHandle = null;
     let skippedIdpelSet = new Set();
-    let currentFileName = 'Pantauan mutasi O JTN (Sampel).xlsx';
+    let currentFileName = 'Pantauan mutasi O JTN.xlsx';
     let selectedRowIndex = null;
     let queueSkipOffset = 0;
     let currentQueueOriginalIndex = null;
@@ -548,7 +498,174 @@
     }
 
     // =========================================================================
-    // 2. KONTROL MODE INPUT (NO. 12 & 13 VS TAHAP AWAL PRR)
+    // 2. BACA & AUTO-SAVE LANGSUNG KE FILE EXCEL (.XLSX) DI MACBOOK / PC
+    // =========================================================================
+    function buildExcelWorkbookObject() {
+      let worksheet;
+      if (isHeaderlessSheet) {
+        const aoa = [];
+        const headerRow = [...originalFirstRow];
+        while (headerRow.length < excelColumns.length) headerRow.push('');
+        headerRow[18] = headerRow[18] || 'ket';
+        aoa.push(headerRow);
+
+        excelRows.forEach(row => {
+          aoa.push(excelColumns.map(col => (row[col] !== undefined ? row[col] : '')));
+        });
+        worksheet = XLSX.utils.aoa_to_sheet(aoa);
+      } else {
+        const exportData = excelRows.map(row => {
+          const orderedObj = {};
+          excelColumns.forEach(col => {
+            orderedObj[col] = row[col] !== undefined ? row[col] : '';
+          });
+          return orderedObj;
+        });
+        worksheet = XLSX.utils.json_to_sheet(exportData, { header: excelColumns });
+      }
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+      return workbook;
+    }
+
+    function parseExcelArrayBuffer(arrayBuffer, fileName) {
+      const data = new Uint8Array(arrayBuffer);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheet];
+
+      const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: false });
+      if (rawMatrix.length === 0) throw new Error('File Excel kosong!');
+
+      const row0 = rawMatrix[0].map(h => String(h).trim());
+      const hasExplicitIdpelHeader = row0.some(h => h.toUpperCase() === 'IDPEL');
+
+      if (hasExplicitIdpelHeader) {
+        isHeaderlessSheet = false;
+        originalFirstRow = [...row0];
+        const headers = [...row0];
+        [...INITIAL_MODE_COLS, ...FINAL_MODE_COLS].forEach(reqCol => {
+          if (!headers.includes(reqCol)) headers.push(reqCol);
+        });
+
+        const parsedRows = [];
+        for (let i = 1; i < rawMatrix.length; i++) {
+          const rowArr = rawMatrix[i];
+          if (!rowArr || rowArr.length === 0) continue;
+          const obj = {};
+          headers.forEach((colName, idx) => {
+            obj[colName] = rowArr[idx] !== undefined && rowArr[idx] !== null ? String(rowArr[idx]).trim() : '';
+          });
+          if (obj['IDPEL'] || obj['NAMA']) {
+            parsedRows.push(obj);
+          }
+        }
+
+        excelColumns = headers;
+        excelRows = parsedRows;
+      } else {
+        isHeaderlessSheet = true;
+        originalFirstRow = [...row0];
+        while (originalFirstRow.length < 20) originalFirstRow.push('');
+        if (!originalFirstRow[18]) originalFirstRow[18] = 'ket';
+
+        const headers = [...HEADERLESS_DEFAULT_KEYS];
+        const maxColsInFile = Math.max(20, ...rawMatrix.map(r => r.length));
+        for (let c = headers.length; c < maxColsInFile; c++) {
+          headers.push(`Col_${c + 1}`);
+        }
+
+        const row0ColB = String(row0[1] || '').trim();
+        const startDataIdx = /^54\d{10}$/.test(row0ColB) ? 0 : 1;
+
+        const parsedRows = [];
+        for (let i = startDataIdx; i < rawMatrix.length; i++) {
+          const rowArr = rawMatrix[i];
+          if (!rowArr || rowArr.length === 0) continue;
+          const obj = {};
+          headers.forEach((colName, idx) => {
+            obj[colName] = rowArr[idx] !== undefined && rowArr[idx] !== null ? String(rowArr[idx]).trim() : '';
+          });
+          if (obj['IDPEL'] || obj['NAMA']) {
+            parsedRows.push(obj);
+          }
+        }
+
+        excelColumns = headers;
+        excelRows = parsedRows;
+        setExtractionMode('final');
+      }
+
+      currentFileName = fileName;
+      currentPage = 1;
+      queueSkipOffset = 0;
+      fixAllExistingRowsRoman(true);
+      saveToStorage();
+      renderAll();
+    }
+
+    window.connectDirectExcelFile = async function () {
+      if (!window.showOpenFilePicker) {
+        alert('Browser Anda tidak mendukung Auto-Save langsung ke disk. Silakan gunakan tombol "Buka Excel Biasa" dan "Download (.xlsx)", atau buka aplikasi ini menggunakan Google Chrome.');
+        return;
+      }
+
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [
+            {
+              description: 'File Excel (.xlsx)',
+              accept: {
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']
+              }
+            }
+          ],
+          multiple: false
+        });
+
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          return alert('Izin menulis ke file Excel ditolak.');
+        }
+
+        const file = await handle.getFile();
+        const arrayBuffer = await file.arrayBuffer();
+        parseExcelArrayBuffer(arrayBuffer, file.name);
+
+        directExcelFileHandle = handle;
+        const badge = document.getElementById('liveFileStatusBadge');
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+        document.getElementById('connectDirectBtnText').textContent = `Auto-Save: ${file.name}`;
+        document.getElementById('autoSaveIndicator').textContent = 'Auto-Save ke File .xlsx Aktif';
+
+        addLogItem('success', `Terhubung langsung ke "${file.name}" (${excelRows.length} baris). Setiap perubahan otomatis tersimpan ke file Excel asli!`);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert(`Gagal membuka file Excel: ${err.message}`);
+        }
+      }
+    };
+
+    async function writeChangesToConnectedExcel() {
+      if (!directExcelFileHandle) return false;
+      try {
+        const workbook = buildExcelWorkbookObject();
+        const xlsxArrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+        const writable = await directExcelFileHandle.createWritable();
+        await writable.write(xlsxArrayBuffer);
+        await writable.close();
+        return true;
+      } catch (err) {
+        console.error('Gagal menulis ke file Excel lokal:', err);
+        addLogItem('error', `Gagal Auto-Save ke file Excel (${err.message}). Pastikan file tidak sedang dikunci aplikasi lain, atau klik "Download (.xlsx)".`);
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 3. KONTROL MODE INPUT (NO. 12 & 13 VS TAHAP AWAL PRR)
     // =========================================================================
     window.setExtractionMode = function (mode) {
       activeMode = mode === 'initial' ? 'initial' : 'final';
@@ -562,7 +679,6 @@
     window.onSubSelectionChange = function () {
       const c12 = document.getElementById('chkCol12');
       const c13 = document.getElementById('chkCol13');
-      // Pastikan minimal satu tetap tercentang
       if (!c12.checked && !c13.checked) {
         c12.checked = true;
       }
@@ -604,7 +720,7 @@
     }
 
     // =========================================================================
-    // 3. FORMATTER & SANITIZER DOKUMEN (TERMASUK SKDIR.177/DK-PLN/2026 & DK-PLN)
+    // 4. FORMATTER & EKSTRAKSI DOKUMEN (TAHAN SALAH BACA OCR PADA NO. 12 & 13)
     // =========================================================================
     function fixSingleDocFormat(rawDoc, fallbackRomanMonth = null, expectedDocType = null) {
       if (!rawDoc) return 'kosong';
@@ -615,14 +731,13 @@
 
       const upper = trimmed.toUpperCase();
 
-      // Tangani format SK-DIR / DK-PLN (contoh: SKDIR.177/DK-PLN/2026, SK DIR. 177/DK-PLN/2026, 106/DK-PLN/2014)
-      if (upper.includes('DK-PLN') || upper.includes('SKDIR') || upper.includes('SK DIR')) {
-        let cleanedSk = upper
+      // Normalisasi format SK-DIR / DK-PLN (tahan salah baca OCR: DK-PIN, DK-PLM, DK—PLN, 5KDIR, SKD1R)
+      if (/DK\s*[-–—.]?\s*P[LI1|!][NM]|SK\s*D[1IL]R|5K\s*D[1IL]R/.test(upper)) {
+        return upper
           .replace(/\s+/g, '')
-          .replace(/^5KDIR/, 'SKDIR')
-          .replace(/^SKD[1IL]R/, 'SKDIR')
-          .replace(/^SKDIR[,;:]/, 'SKDIR.');
-        return cleanedSk;
+          .replace(/^5K/, 'SK')
+          .replace(/^SKD[1IL]R[.,:;]?/, 'SKDIR.')
+          .replace(/\/[DO0]K[-–—.]?P[LI1|!][NM]\//, '/DK-PLN/');
       }
 
       const cleaned = upper.replace(/\s+/g, '');
@@ -676,15 +791,12 @@
       return `${seq}/${unit}/${docType}/${roman}/${year}`;
     }
 
-    // Ekstraksi Teks Instan (baik dari Paste Teks Web maupun Hasil OCR)
     function parsePrTextContent(rawText) {
       const normalized = String(rawText || '').replace(/\r\n/g, '\n');
 
-      // 1. Cari ID Pelanggan (12 digit angka)
       const idpelMatch = normalized.match(/\b(54\d{10}|\d{12})\b/);
       const idpel = idpelMatch ? idpelMatch[1] : '';
 
-      // Cari bulan dominan dari kolom Tgl Proses (DD/MM/YYYY)
       let globalRomanMonth = null;
       const allDates = [...normalized.matchAll(/\b\d{2}\/(\d{2})\/(?:19|20)\d{2}\b/g)];
       if (allDates.length > 0) {
@@ -734,31 +846,44 @@
         return fixSingleDocFormat(rawDoc, romanFromDate, canonicalType);
       }
 
-      // Ekstraksi khusus untuk baris 12 (VERIFIKASI PENGHAPUSAN) & baris 13 (EKSEKUSI PENGHAPUSAN)
-      function findFinalStageDoc(statusRegex) {
-        const lines = normalized.split('\n');
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          if (statusRegex.test(line)) {
-            // Cek di baris yang sama (atau baris tepat di bawahnya jika ter-wrap)
-            const combined = line + ' ' + (lines[i + 1] && !/^\s*(?:12|13)\b/.test(lines[i + 1]) ? lines[i + 1] : '');
+      // Ekstraksi No. 12 (VERIFIKASI PENGHAPUSAN) & No. 13 (EKSEKUSI PENGHAPUSAN) tahan salah baca OCR (I -> 1/l, DK-PLN -> DK-PIN)
+      const verifLineRegex = /(?:\b12\b\s*(?:V[E3]R|P[E3]NGHAPU)|V[E3]R[I1L|!]F[I1L|!]KA[S5][I1L|!]|ADMIN\s*AREA)/i;
+      const eksekLineRegex = /(?:\b13\b\s*(?:[E3]K[S5]|P[E3]NGHAPU)|[E3]K[S5][E3]KU[S5][I1L|!]|A[S5]MAN\s*AREA)/i;
+      const skDocRegex = /((?:[S5]K\s*[DO0][I1L|!]R[.,:;]?\s*)?[0-9OQDIL|!]{1,6}\s*\/\s*[DO0]K\s*[-–—.]?\s*P[LI1|!][NM]\s*\/\s*(?:19|20)[0-9OQDIL|!]{2})/i;
+      const fiveSegRegex = /([0-9OQDIL|!SB]{1,6}\s*\/\s*[0-9OQDIL|!SB]{2,6}\s*\/\s*[A-Z0-9-]+\s*\/\s*[IVXLCDM0-9L|!]+\s*\/\s*(?:19|20)[0-9OQDIL|!]{2})/i;
 
-            // Pola 1: SKDIR.177/DK-PLN/2026 atau SK DIR. 177/DK-PLN/2026 atau 106/DK-PLN/2014
-            const skMatch = combined.match(/((?:[S5]K\s*D[1IL]R[.,]?\s*)?[0-9OQDIL|!]{1,6}\s*\/\s*DK-PLN\s*\/\s*(?:19|20)[0-9OQDIL|!]{2})/i);
-            if (skMatch) {
-              return fixSingleDocFormat(skMatch[1]);
-            }
-
-            // Pola 2: Format 5 segmen seperti 287/410/SUPPR-UPI/XII/2012
-            const fivePartMatch = combined.match(/([0-9OQDIL|!SB]{1,6}\s*\/\s*[0-9OQDIL|!SB]{2,6}\s*\/\s*[A-Z0-9-]+\s*\/\s*[IVXLCDM0-9L|!]+\s*\/\s*(?:19|20)[0-9OQDIL|!]{2})/i);
-            if (fivePartMatch) {
-              return fixSingleDocFormat(fivePartMatch[1]);
-            }
-
-            return 'kosong';
-          }
+      function extractDocFromWindow(lines, startIndex, stopRegex) {
+        let windowText = lines[startIndex];
+        // Cek maksimal 2 baris di bawahnya jika OCR memecah tabel ke baris baru, berhenti jika masuk baris berikutnya
+        for (let offset = 1; offset <= 2; offset++) {
+          const nextLine = lines[startIndex + offset];
+          if (!nextLine) break;
+          if (stopRegex && stopRegex.test(nextLine)) break;
+          if (/^\s*(?:11|12|13|14)\b/.test(nextLine)) break;
+          windowText += ' ' + nextLine;
         }
+
+        const skMatch = windowText.match(skDocRegex);
+        if (skMatch) return fixSingleDocFormat(skMatch[1]);
+
+        const fiveMatch = windowText.match(fiveSegRegex);
+        if (fiveMatch) return fixSingleDocFormat(fiveMatch[1]);
+
         return 'kosong';
+      }
+
+      const lines = normalized.split('\n').map(l => l.trim()).filter(Boolean);
+      let verifikasiDoc = 'kosong';
+      let eksekusiDoc = 'kosong';
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (verifikasiDoc === 'kosong' && verifLineRegex.test(line) && !eksekLineRegex.test(line)) {
+          verifikasiDoc = extractDocFromWindow(lines, i, eksekLineRegex);
+        }
+        if (eksekusiDoc === 'kosong' && eksekLineRegex.test(line)) {
+          eksekusiDoc = extractDocFromWindow(lines, i, null);
+        }
       }
 
       return {
@@ -768,12 +893,12 @@
         dpr: findDocNumber('[DO0]PR', 'DPR'),
         duppr: findDocNumber('[DO0]UPPR', 'DUPPR', 'ENTRI\\s+DUPPR'),
         suppr: findDocNumber('[S5]UPPR-(?:UP|AP)(?!I)', null, 'TERBIT\\s+SUPPR-UP(?!I)'),
-        verifikasi: findFinalStageDoc(/VERIFIKASI\s+PENGHAPUSAN/i),
-        eksekusi: findFinalStageDoc(/EKSEKUSI\s+PENGHAPUSAN/i)
+        verifikasi: verifikasiDoc,
+        eksekusi: eksekusiDoc
       };
     }
 
-    window.fixAllExistingRowsRoman = function (silent = false) {
+    window.fixAllExistingRowsRoman = async function (silent = false) {
       let fixedCount = 0;
       const allColsToCheck = [...INITIAL_MODE_COLS, ...FINAL_MODE_COLS];
 
@@ -793,132 +918,11 @@
       saveToStorage();
       renderAll();
       if (!silent) {
-        addLogItem('success', `Auto-Fix selesai: ${fixedCount} penulisan nomor dokumen diperbaiki.`);
-      }
-    };
-
-    // =========================================================================
-    // 4. GOOGLE SPREADSHEET LIVE SYNC ENGINE
-    // =========================================================================
-    function getGasUrl() {
-      return (localStorage.getItem(STORAGE_KEY_GAS_URL) || '').trim();
-    }
-
-    function updateSheetUiIndicators() {
-      const gasUrl = getGasUrl();
-      const sheetViewUrl = (localStorage.getItem(STORAGE_KEY_SHEET_LINK) || '').trim();
-      const badge = document.getElementById('sheetSyncStatusBadge');
-      const quickCard = document.getElementById('liveSheetQuickCard');
-      const btnText = document.getElementById('sheetBtnText');
-      const openLink = document.getElementById('openGoogleSheetLink');
-
-      if (gasUrl) {
-        badge.classList.remove('hidden');
-        badge.classList.add('inline-flex');
-        quickCard.classList.remove('hidden');
-        btnText.textContent = 'Spreadsheet Terhubung';
-        if (sheetViewUrl) {
-          openLink.href = sheetViewUrl;
-          openLink.classList.remove('hidden');
-        } else {
-          openLink.classList.add('hidden');
-        }
-      } else {
-        badge.classList.add('hidden');
-        badge.classList.remove('inline-flex');
-        quickCard.classList.add('hidden');
-        btnText.textContent = 'Hubungkan Google Spreadsheet';
-      }
-    }
-
-    window.pullFromGoogleSheet = async function () {
-      const gasUrl = getGasUrl();
-      if (!gasUrl) return openSheetModal();
-
-      const logId = addLogItem('loading', 'Mengambil data terbaru dari Google Spreadsheet...');
-      try {
-        const res = await fetch(gasUrl, { method: 'GET' });
-        const data = await res.json();
-
-        if (data.status !== 'success') {
-          throw new Error(data.message || 'Gagal memuat data dari Google Spreadsheet');
-        }
-
-        const headers = data.headers || [];
-        [...INITIAL_MODE_COLS, ...FINAL_MODE_COLS].forEach(c => {
-          if (!headers.includes(c)) headers.push(c);
-        });
-
-        excelColumns = headers;
-        excelRows = data.rows || [];
-        currentFileName = (data.sheetName || 'Google Spreadsheet') + ' (Live)';
-        fixAllExistingRowsRoman(true);
-        saveToStorage();
-        renderAll();
-        updateLogItem(logId, 'success', `Berhasil sinkronisasi ${excelRows.length} baris dari Google Spreadsheet!`);
-      } catch (err) {
-        updateLogItem(logId, 'error', `Gagal memuat dari Google Spreadsheet: ${err.message}`);
-      }
-    };
-
-    async function syncSingleRowToGoogleSheet(rowObj) {
-      const gasUrl = getGasUrl();
-      if (!gasUrl || !rowObj || !rowObj['IDPEL']) return false;
-
-      const values = {};
-      getActiveTargetCols().forEach(col => {
-        values[col] = rowObj[col] || '';
-      });
-
-      const response = await fetch(gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          idpel: String(rowObj['IDPEL']).trim(),
-          mode: activeMode,
-          values
-        })
-      });
-
-      const result = await response.json();
-      if (result.status !== 'success') {
-        throw new Error(result.message || 'Gagal menulis ke Spreadsheet');
-      }
-      return true;
-    }
-
-    window.pushAllFilledToGoogleSheet = async function () {
-      const gasUrl = getGasUrl();
-      if (!gasUrl) return openSheetModal();
-
-      const filledRows = excelRows.filter(isRowFilled);
-      if (filledRows.length === 0) {
-        return alert('Belum ada baris yang terisi pada mode aktif untuk dikirim ke Google Spreadsheet.');
-      }
-
-      const logId = addLogItem('loading', `Mengirim ${filledRows.length} baris terisi ke Google Spreadsheet...`);
-      try {
-        const targetCols = getActiveTargetCols();
-        const items = filledRows.map(r => {
-          const values = {};
-          targetCols.forEach(c => (values[c] = r[c] || ''));
-          return { idpel: String(r['IDPEL']).trim(), values };
-        });
-
-        const response = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ mode: activeMode, items })
-        });
-
-        const result = await response.json();
-        if (result.status !== 'success') {
-          throw new Error(result.message || 'Gagal batch update ke Spreadsheet');
-        }
-
-        updateLogItem(logId, 'success', `Berhasil menyimpan ${result.updatedCount} baris langsung ke Google Spreadsheet!`);
-      } catch (err) {
-        updateLogItem(logId, 'error', `Gagal mengirim ke Google Spreadsheet: ${err.message}`);
+        const savedDisk = await writeChangesToConnectedExcel();
+        addLogItem(
+          'success',
+          `Auto-Fix selesai: ${fixedCount} penulisan nomor dokumen diperbaiki${savedDisk ? ' & tersimpan ke file .xlsx!' : '.'}`
+        );
       }
     };
 
@@ -968,16 +972,8 @@
       }
 
       document.getElementById('customApiKeyInput').value = localStorage.getItem(STORAGE_KEY_APIKEY) || '';
-      document.getElementById('gasWebAppUrlInput').value = localStorage.getItem(STORAGE_KEY_GAS_URL) || '';
-      document.getElementById('googleSheetViewUrlInput').value = localStorage.getItem(STORAGE_KEY_SHEET_LINK) || '';
-
       updateModeSelectorUi();
-      updateSheetUiIndicators();
       renderAll();
-
-      if (getGasUrl()) {
-        pullFromGoogleSheet();
-      }
     }
 
     function loadDefaultSample() {
@@ -1003,7 +999,7 @@
     }
 
     function resetStoredData() {
-      if (!confirm('Reset data lokal di browser kembali ke sampel awal?')) return;
+      if (!confirm('Reset data sementara di browser kembali ke sampel awal?')) return;
       localStorage.removeItem(STORAGE_KEY_DATA);
       localStorage.removeItem(STORAGE_KEY_COLS);
       localStorage.removeItem(STORAGE_KEY_FILENAME);
@@ -1016,134 +1012,34 @@
       closeSettingsModal();
     }
 
-    // =========================================================================
-    // 6. BACA & DOWNLOAD FILE EXCEL (.XLSX) — MENDUKUNG FILE DENGAN / TANPA HEADER
-    // =========================================================================
     document.getElementById('excelFileInput').addEventListener('change', function (e) {
       const file = e.target.files[0];
       if (!file) return;
 
       const reader = new FileReader();
       reader.onload = function (evt) {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheet = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheet];
-
-        const rawMatrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-        if (rawMatrix.length === 0) return alert('File Excel kosong!');
-
-        const row0 = rawMatrix[0].map(h => String(h).trim());
-        const hasExplicitIdpelHeader = row0.some(h => h.toUpperCase() === 'IDPEL');
-
-        if (hasExplicitIdpelHeader) {
-          // Format 1: File dengan header lengkap (seperti Penghapusan Prr Dekom JTN.xlsx)
-          isHeaderlessSheet = false;
-          originalFirstRow = [...row0];
-          const headers = [...row0];
-          [...INITIAL_MODE_COLS, ...FINAL_MODE_COLS].forEach(reqCol => {
-            if (!headers.includes(reqCol)) headers.push(reqCol);
-          });
-
-          const parsedRows = [];
-          for (let i = 1; i < rawMatrix.length; i++) {
-            const rowArr = rawMatrix[i];
-            if (!rowArr || rowArr.length === 0) continue;
-            const obj = {};
-            headers.forEach((colName, idx) => {
-              obj[colName] = rowArr[idx] !== undefined && rowArr[idx] !== null ? String(rowArr[idx]).trim() : '';
-            });
-            if (obj['IDPEL'] || obj['NAMA']) {
-              parsedRows.push(obj);
-            }
-          }
-
-          excelColumns = headers;
-          excelRows = parsedRows;
-        } else {
-          // Format 2: File tanpa header lengkap (seperti Pantauan mutasi O JTN.xlsx di mana Row 1 hanya berisi 'ket' di Kolom S)
-          isHeaderlessSheet = true;
-          originalFirstRow = [...row0];
-          while (originalFirstRow.length < 20) originalFirstRow.push('');
-          if (!originalFirstRow[18]) originalFirstRow[18] = 'ket';
-
-          const headers = [...HEADERLESS_DEFAULT_KEYS];
-          const maxColsInFile = Math.max(20, ...rawMatrix.map(r => r.length));
-          for (let c = headers.length; c < maxColsInFile; c++) {
-            headers.push(`Col_${c + 1}`);
-          }
-
-          // Cek apakah baris 0 sudah berupa data (IDPEL di Col B) atau baris judul/ket seperti pada Pantauan mutasi O JTN.xlsx
-          const row0ColB = String(row0[1] || '').trim();
-          const startDataIdx = /^54\d{10}$/.test(row0ColB) ? 0 : 1;
-
-          const parsedRows = [];
-          for (let i = startDataIdx; i < rawMatrix.length; i++) {
-            const rowArr = rawMatrix[i];
-            if (!rowArr || rowArr.length === 0) continue;
-            const obj = {};
-            headers.forEach((colName, idx) => {
-              obj[colName] = rowArr[idx] !== undefined && rowArr[idx] !== null ? String(rowArr[idx]).trim() : '';
-            });
-            if (obj['IDPEL'] || obj['NAMA']) {
-              parsedRows.push(obj);
-            }
-          }
-
-          excelColumns = headers;
-          excelRows = parsedRows;
-
-          // Otomatis pilih Mode 2 (No. 12 & 13 -> Kolom S & T) jika membuka file Pantauan mutasi O JTN.xlsx
-          setExtractionMode('final');
+        try {
+          parseExcelArrayBuffer(evt.target.result, file.name);
+          directExcelFileHandle = null;
+          document.getElementById('liveFileStatusBadge').classList.add('hidden');
+          document.getElementById('connectDirectBtnText').textContent = 'Hubungkan & Auto-Save Excel (.xlsx)';
+          addLogItem('success', `Berhasil memuat ${excelRows.length} baris dari ${file.name}`);
+        } catch (err) {
+          alert(err.message);
         }
-
-        currentFileName = file.name;
-        currentPage = 1;
-        queueSkipOffset = 0;
-        fixAllExistingRowsRoman(true);
-        saveToStorage();
-        renderAll();
-        addLogItem('success', `Berhasil memuat ${excelRows.length} baris dari ${file.name}`);
       };
       reader.readAsArrayBuffer(file);
     });
 
     document.getElementById('downloadExcelBtn').addEventListener('click', function () {
       if (excelRows.length === 0) return alert('Tidak ada data untuk diunduh.');
-
-      let worksheet;
-      if (isHeaderlessSheet) {
-        // Pertahankan struktur asli Pantauan mutasi O JTN.xlsx (Baris 1: ket di Kolom S, Baris 2+: Data A..T)
-        const aoa = [];
-        const headerRow = [...originalFirstRow];
-        while (headerRow.length < excelColumns.length) headerRow.push('');
-        headerRow[18] = headerRow[18] || 'ket';
-        aoa.push(headerRow);
-
-        excelRows.forEach(row => {
-          aoa.push(excelColumns.map(col => (row[col] !== undefined ? row[col] : '')));
-        });
-        worksheet = XLSX.utils.aoa_to_sheet(aoa);
-      } else {
-        const exportData = excelRows.map(row => {
-          const orderedObj = {};
-          excelColumns.forEach(col => {
-            orderedObj[col] = row[col] !== undefined ? row[col] : '';
-          });
-          return orderedObj;
-        });
-        worksheet = XLSX.utils.json_to_sheet(exportData, { header: excelColumns });
-      }
-
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-
-      const outName = currentFileName.replace(/\s*\(Live\)$/i, '').replace(/\.xlsx$/i, '') + '_TERISI.xlsx';
+      const workbook = buildExcelWorkbookObject();
+      const outName = currentFileName.replace(/\s*\(Sampel\)$/i, '').replace(/\.xlsx$/i, '') + '_TERISI.xlsx';
       XLSX.writeFile(workbook, outName);
     });
 
     // =========================================================================
-    // 7. EKSTRAKSI DATA (PASTE TEKS INSTAN + PASTE FOTO AI/OCR)
+    // 6. EKSTRAKSI DATA (PASTE TEKS INSTAN + PASTE FOTO AI/OCR)
     // =========================================================================
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
@@ -1236,7 +1132,6 @@
     async function applyExtractedResultToTable(extracted, logId) {
       const cleanIdpel = (extracted.idpel || '').replace(/\D/g, '');
 
-      // Bangun objek nilai yang akan diisi sesuai Mode & Seleksi yang aktif
       const mapped = {};
       if (activeMode === 'initial') {
         mapped['NO dupr'] = normalizeDocValue(extracted.dupr);
@@ -1260,7 +1155,6 @@
       } else if (cleanIdpel) {
         targetIdx = excelRows.findIndex(r => String(r['IDPEL']).trim() === cleanIdpel);
       } else if (currentQueueOriginalIndex !== null && excelRows[currentQueueOriginalIndex]) {
-        // Jika foto/teks terpotong tanpa IDPEL di bagian atas, otomatis isi ke antrean aktif saat ini
         targetIdx = currentQueueOriginalIndex;
       }
 
@@ -1291,22 +1185,14 @@
 
         autoCopyNextQueueIdpelIfEnabled();
 
+        const savedDisk = await writeChangesToConnectedExcel();
+        const diskBadge = savedDisk ? ` + Tersimpan ke ${currentFileName}!` : '';
         const rowName = excelRows[targetIdx]['NAMA'] || '';
-
-        let syncMsg = '';
-        if (getGasUrl()) {
-          try {
-            await syncSingleRowToGoogleSheet(excelRows[targetIdx]);
-            syncMsg = ' + Tersimpan di Google Spreadsheet!';
-          } catch (syncErr) {
-            syncMsg = ` (Gagal sync Sheet: ${syncErr.message})`;
-          }
-        }
 
         updateLogItem(
           logId,
           'success',
-          `[${extracted.engineUsed}] Baris #${targetIdx + 1} — ${rowIdpel} (${rowName}) terisi${syncMsg}`,
+          `[${extracted.engineUsed}] Baris #${targetIdx + 1} — ${rowIdpel} (${rowName}) terisi${diskBadge}`,
           mapped
         );
       } else {
@@ -1413,7 +1299,7 @@
     });
 
     // =========================================================================
-    // 8. LOGIKA STATUS BARIS & RENDER TABEL SESUAI MODE AKTIF
+    // 7. LOGIKA STATUS BARIS & RENDER TABEL SESUAI MODE AKTIF
     // =========================================================================
     function isRowFilled(row) {
       const cols = getActiveTargetCols();
@@ -1462,26 +1348,16 @@
 
       autoCopyNextQueueIdpelIfEnabled();
 
+      const savedDisk = await writeChangesToConnectedExcel();
+      const diskBadge = savedDisk ? ` + Tersimpan ke ${currentFileName}!` : '';
       const nama = row['NAMA'] || '';
-      const logId = addLogItem('loading', `Menandai IDPEL ${idpel} (${nama}) sebagai Di-Skip / Tidak Ada Data (Kuning)...`);
-
-      let syncMsg = '';
-      if (getGasUrl()) {
-        try {
-          await syncSingleRowToGoogleSheet(row);
-          syncMsg = ' + Tersimpan di Google Spreadsheet!';
-        } catch (err) {
-          syncMsg = ` (Gagal sync Sheet: ${err.message})`;
-        }
-      }
 
       const logPreview = {};
       cols.forEach(c => (logPreview[c] = 'kosong'));
 
-      updateLogItem(
-        logId,
+      addLogItem(
         'success',
-        `[DI-SKIP / KUNING] IDPEL ${idpel} (${nama}) ditandai Tidak Ada Data & lanjut ke antrean berikutnya${syncMsg}`,
+        `[DI-SKIP / KUNING] Baris #${rowIndex + 1} — ${idpel} (${nama}) ditandai Tidak Ada Data${diskBadge}`,
         logPreview
       );
     };
@@ -1554,7 +1430,6 @@
       const statusFilter = document.getElementById('filterStatusSelect').value;
       const activeCols = getActiveTargetCols();
 
-      // Render Header Tabel sesuai Mode Aktif
       if (activeMode === 'final') {
         thead.innerHTML = `
           <tr>
@@ -1744,14 +1619,7 @@
 
       saveToStorage();
       renderAll();
-
-      if (getGasUrl()) {
-        try {
-          await syncSingleRowToGoogleSheet(excelRows[rowIndex]);
-        } catch (err) {
-          console.error('Gagal sync edit manual ke Sheet:', err);
-        }
-      }
+      await writeChangesToConnectedExcel();
     };
 
     window.selectRowAsTarget = function (rowIndex) {
@@ -1798,7 +1666,7 @@
       }
     });
 
-    document.getElementById('skipNextIdpelBtn').addEventListener('click', () => {
+    document.getElementById('skipNextIdpelBtn').addEventListener('click', async () => {
       if (currentQueueOriginalIndex !== null && excelRows[currentQueueOriginalIndex]) {
         const skippedIdpel = String(excelRows[currentQueueOriginalIndex]['IDPEL'] || '').trim();
         if (skippedIdpel) {
@@ -1839,7 +1707,7 @@
       renderTable();
     });
 
-    document.getElementById('addNewRowBtn').addEventListener('click', () => {
+    document.getElementById('addNewRowBtn').addEventListener('click', async () => {
       const idpel = prompt('Masukkan ID Pelanggan (12 digit):');
       if (!idpel) return;
       const nama = prompt('Masukkan Nama Pelanggan (opsional):') || '';
@@ -1850,10 +1718,11 @@
       excelRows.unshift(newObj);
       saveToStorage();
       renderAll();
+      await writeChangesToConnectedExcel();
     });
 
     // =========================================================================
-    // 9. LOG RIWAYAT & MODAL PENGATURAN
+    // 8. LOG RIWAYAT & MODAL PENGATURAN
     // =========================================================================
     const FRIENDLY_COL_LABELS = {
       ket: 'Kolom S (ket) — No. 12 Verifikasi',
@@ -1915,50 +1784,6 @@
         </div>
       `;
     });
-
-    window.openSheetModal = function () {
-      const modal = document.getElementById('sheetModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.closeSheetModal = function () {
-      const modal = document.getElementById('sheetModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    window.saveSheetSettings = function (shouldPull = false) {
-      const gasUrl = document.getElementById('gasWebAppUrlInput').value.trim();
-      const sheetUrl = document.getElementById('googleSheetViewUrlInput').value.trim();
-
-      if (gasUrl) {
-        localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrl);
-      } else {
-        localStorage.removeItem(STORAGE_KEY_GAS_URL);
-      }
-
-      if (sheetUrl) {
-        localStorage.setItem(STORAGE_KEY_SHEET_LINK, sheetUrl);
-      } else {
-        localStorage.removeItem(STORAGE_KEY_SHEET_LINK);
-      }
-
-      updateSheetUiIndicators();
-      closeSheetModal();
-      if (shouldPull && gasUrl) {
-        pullFromGoogleSheet();
-      }
-    };
-
-    window.disconnectGoogleSheet = function () {
-      localStorage.removeItem(STORAGE_KEY_GAS_URL);
-      localStorage.removeItem(STORAGE_KEY_SHEET_LINK);
-      document.getElementById('gasWebAppUrlInput').value = '';
-      document.getElementById('googleSheetViewUrlInput').value = '';
-      updateSheetUiIndicators();
-      closeSheetModal();
-    };
 
     window.openSettingsModal = function () {
       const modal = document.getElementById('settingsModal');
