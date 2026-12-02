@@ -20,17 +20,19 @@ export default async function handler(req, res) {
 
     const prompt = `Anda adalah sistem ekstraksi data dokumen PLN dari screenshot tabel "Daftar Monitoring Status PRR Dan Penghapusan".
 Tugas Anda adalah membaca gambar ini dengan sangat teliti dan mengekstrak informasi berikut:
-1. "idpel": Nomor ID Pelanggan (12 digit angka di kotak input "ID Pelanggan", contoh: "544103597107" atau "544101471444"). Jika tidak terlihat di gambar, kembalikan string kosong "".
+1. "idpel": Nomor ID Pelanggan (12 digit angka di kotak input "ID Pelanggan", contoh: "544101592076"). Jika terpotong/tidak terlihat di gambar, kembalikan string kosong "".
 2. Ambil nilai pada kolom "No. Dokumen" untuk masing-masing baris "Status" berikut:
-   - Status "DUPR" (baris nomor 1) -> masukkan ke field "dupr"
-   - Status "BAPR" (baris nomor 3) -> masukkan ke field "bapr"
-   - Status "DPR" (baris nomor 5) -> masukkan ke field "dpr"
-   - Status "ENTRI DUPPR" (baris nomor 6) -> masukkan ke field "duppr"
-   - Status "TERBIT SUPPR-UP" (baris nomor 8, atau TERBIT SUPPR-AP / TERBIT SUPPR-UPI jika ada) -> masukkan ke field "suppr"
+   - Status "DUPR" (baris nomor 1) -> field "dupr"
+   - Status "BAPR" (baris nomor 3) -> field "bapr"
+   - Status "DPR" (baris nomor 5) -> field "dpr"
+   - Status "ENTRI DUPPR" (baris nomor 6) -> field "duppr"
+   - Status "TERBIT SUPPR-UP" (baris nomor 8) -> field "suppr"
+   - Status "VERIFIKASI PENGHAPUSAN" (baris nomor 12) -> field "verifikasi"
+   - Status "EKSEKUSI PENGHAPUSAN" (baris nomor 13) -> field "eksekusi"
 
 ATURAN PENTING:
 - Jika kolom "No. Dokumen" pada baris status tersebut kosong / tidak ada nomor dokumennya di foto, WAJIB isi nilainya dengan kata "kosong" (huruf kecil semua).
-- Pastikan penulisan nomor dokumen persis sesuai gambar (contoh: "002/54410/DUPR/V/2016" atau "0003/54410/DUPR/X/2017").`;
+- Pastikan penulisan nomor dokumen persis sesuai gambar (contoh: "SKDIR.177/DK-PLN/2026", "106/DK-PLN/2014", atau "003/54410/DUPR/VIII/2016").`;
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
@@ -63,9 +65,11 @@ ATURAN PENTING:
                 bapr: { type: 'STRING' },
                 dpr: { type: 'STRING' },
                 duppr: { type: 'STRING' },
-                suppr: { type: 'STRING' }
+                suppr: { type: 'STRING' },
+                verifikasi: { type: 'STRING' },
+                eksekusi: { type: 'STRING' }
               },
-              required: ['idpel', 'dupr', 'bapr', 'dpr', 'duppr', 'suppr']
+              required: ['idpel', 'dupr', 'bapr', 'dpr', 'duppr', 'suppr', 'verifikasi', 'eksekusi']
             }
           }
         })
